@@ -212,7 +212,7 @@ function reportStall() {
   alerts.fire({
     title: '偵測已停止',
     body: '收不到畫面，可能是遊戲視窗被最小化。紅點警報目前不會運作。',
-    tag: 'stalled',
+    tag: 'fault',
     kind: 'fault',
     channels: settings,
   });
@@ -253,16 +253,32 @@ function handleResult(result) {
   drawOverlay();
 }
 
-function handleStopped() {
+function handleStopped({ deliberate } = { deliberate: true }) {
   ui.startButton.disabled = false;
   ui.stopButton.disabled = true;
   ui.previewWrap.classList.remove('live');
-  ui.sourceMode.textContent = '';
   ui.dotCount.textContent = '–';
   ui.dotCount.classList.remove('hot');
   ui.statFps.textContent = '0.0 fps';
-  setStatus('待機中', 'idle');
   stopStallWatch();
+
+  if (deliberate) {
+    ui.sourceMode.textContent = '';
+    setStatus('待機中', 'idle');
+  } else {
+    // Sharing was ended by something other than the stop button. Whoever is
+    // in the game has to hear about it, or they go on trusting a dead watcher.
+    setStatus('分享已中斷', 'alert');
+    ui.sourceMode.textContent = '螢幕分享已中斷：來源視窗被關閉，或瀏覽器的「停止分享」被按下。紅點警報已停止。';
+    alerts.fire({
+      title: '偵測已停止',
+      body: '螢幕分享已中斷，紅點警報目前不會運作。請回到頁面重新開始分享。',
+      tag: 'fault',
+      kind: 'fault',
+      channels: settings,
+    });
+  }
+
   keepAwake.stop();
   frameTimestamps.length = 0;
   lastResult = null;

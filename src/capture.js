@@ -52,10 +52,24 @@ export function createCapture({ video, onResult, onStop, onError, requestStream 
       video,
       fps,
       onFrame: handleFrame,
-      onEnd: () => api.stop(),
+      onEnd: () => end(false),
       onError: (error) => onError?.(error),
     });
     return source.mode;
+  }
+
+  // Everything that ends capture funnels through here. Only the stop button is
+  // deliberate; the track ending on its own (the browser's "stop sharing" bar,
+  // the source window closing, the OS revoking access) and a reader failure
+  // are not, and the difference has to reach the UI so it can raise a fault.
+  function end(deliberate) {
+    if (!stream) return;
+    source?.stop();
+    source = null;
+    stream.getTracks().forEach((track) => track.stop());
+    stream = null;
+    video.srcObject = null;
+    onStop?.({ deliberate });
   }
 
   const api = {
@@ -63,7 +77,7 @@ export function createCapture({ video, onResult, onStop, onError, requestStream 
       stream = await requestStream();
 
       const track = stream.getVideoTracks()[0];
-      track.addEventListener('ended', () => api.stop());
+      track.addEventListener('ended', () => end(false));
 
       video.srcObject = stream;
       try {
@@ -76,12 +90,7 @@ export function createCapture({ video, onResult, onStop, onError, requestStream 
     },
 
     stop() {
-      source?.stop();
-      source = null;
-      stream?.getTracks().forEach((track) => track.stop());
-      stream = null;
-      video.srcObject = null;
-      onStop?.();
+      end(true);
     },
 
     isRunning: () => stream !== null,
