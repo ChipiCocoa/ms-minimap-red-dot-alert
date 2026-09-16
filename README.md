@@ -66,6 +66,7 @@ The bundle is produced by esbuild, the only dependency. Output filenames carry a
 
 - Requires Chrome or Edge. Firefox lacks `MediaStreamTrackProcessor` and falls back to compatibility mode, where the tab has to stay visible.
 - With Windows Focus Assist / Do Not Disturb on, the operating system swallows desktop notifications.
+- macOS hides all notifications while the screen is being shared, by default. In **System Settings → Notifications**, set **Show notifications when mirroring or sharing the display** to **Allow notifications**, or no alert will ever be shown.
 - Minimising the game window makes Windows stop drawing it, and the capture receives nothing. The track stays `live` and `muted` stays `false`, so the only usable signal is how long it has been since the last frame: after four sample intervals (at least 3 seconds) a "detection stopped" notification is sent. Timers are throttled while the tab is in the background, so this can take up to a minute to fire.
 - If sharing itself ends without the stop button — the browser's "stop sharing" bar, the game window closing, the OS revoking access — the same "detection stopped" fault is raised, with the falling chime, so it cannot be mistaken for a deliberate stop.
 - Standing on the map's spawn point puts your own yellow marker on top of the red dot of whoever just arrived, hiding it at exactly the moment that matters. Stand somewhere else.
